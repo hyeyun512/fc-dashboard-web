@@ -48,6 +48,8 @@ type Row = {
   amount_krw: number | null;
   evcs_domestic_krw: number | null;
   evcs_overseas_krw: number | null;
+  // 2026-10월부터 생긴 배부 대상 — 1~9월 행은 NULL이라 n()으로 0 처리된다.
+  it_krw: number | null;
   stb_krw: number | null;
   mobility_krw: number | null;
   humax_common_krw: number | null;
@@ -62,7 +64,7 @@ type Row = {
 };
 
 const COLUMNS =
-  "month,hq_corp,report_use_re,company,large_org,category,main_account_re,amount_krw,evcs_domestic_krw,evcs_overseas_krw,stb_krw,mobility_krw,humax_common_krw,building_krw,h_mobility_krw,h_ev_krw,hiparking_krw,peoplecar_krw,winercom_krw,holdings_krw,h_networks_krw";
+  "month,hq_corp,report_use_re,company,large_org,category,main_account_re,amount_krw,evcs_domestic_krw,evcs_overseas_krw,it_krw,stb_krw,mobility_krw,humax_common_krw,building_krw,h_mobility_krw,h_ev_krw,hiparking_krw,peoplecar_krw,winercom_krw,holdings_krw,h_networks_krw";
 
 async function fetchAllRows(
   table: string,
@@ -492,6 +494,7 @@ export async function loadDashboardData(): Promise<DashboardData> {
       mobility = 0,
       evcsDomestic = 0,
       evcsOverseas = 0,
+      it = 0,
       humaxCommon = 0,
       building = 0,
       hMobility = 0,
@@ -506,6 +509,7 @@ export async function loadDashboardData(): Promise<DashboardData> {
       mobility += n(r.mobility_krw);
       evcsDomestic += n(r.evcs_domestic_krw);
       evcsOverseas += n(r.evcs_overseas_krw);
+      it += n(r.it_krw);
       humaxCommon += n(r.humax_common_krw);
       building += n(r.building_krw);
       hMobility += n(r.h_mobility_krw);
@@ -516,7 +520,7 @@ export async function loadDashboardData(): Promise<DashboardData> {
       holdings += n(r.holdings_krw);
       hNetworks += n(r.h_networks_krw);
     }
-    return { stb, mobility, evcsDomestic, evcsOverseas, humaxCommon, building, hMobility, hEv, hiparking, peoplecar, winercom, holdings, hNetworks };
+    return { stb, mobility, evcsDomestic, evcsOverseas, it, humaxCommon, building, hMobility, hEv, hiparking, peoplecar, winercom, holdings, hNetworks };
   }
 
   /** hq(본사/법인) 소속 실적행을 구분(category)별로 묶어 STB~건물 배부 내역을 집계 — Summary③ 구분별 상세용. */
@@ -532,14 +536,14 @@ export async function loadDashboardData(): Promise<DashboardData> {
       .filter((c) => byCat.has(c))
       .map((c) => {
         const v = sumAllocFields(byCat.get(c)!);
-        const humaxTotal = v.stb + v.mobility + v.evcsDomestic + v.evcsOverseas + v.humaxCommon;
+        const humaxTotal = v.stb + v.mobility + v.evcsDomestic + v.evcsOverseas + v.it + v.humaxCommon;
         return { category: c, ...v, humaxTotal };
       });
   }
 
   function allocationRow(label: string, level: 0 | 1 | 2, rows: Row[]): AllocationRow {
     const v = sumAllocFields(rows);
-    const humaxTotal = v.stb + v.mobility + v.evcsDomestic + v.evcsOverseas + v.humaxCommon;
+    const humaxTotal = v.stb + v.mobility + v.evcsDomestic + v.evcsOverseas + v.it + v.humaxCommon;
     const sharedTotal = v.hMobility + v.hEv + v.hiparking + v.peoplecar + v.winercom + v.holdings + v.hNetworks;
 
     // 이 행의 금액이 어느 대계정(re)에서 왔는지 (Diff 표 툴팁의 "원인 대계정" 표기에 쓰인다).

@@ -52,8 +52,8 @@ body{font-family:Arial,'Pretendard','Malgun Gothic','Apple SD Gothic Neo',sans-s
 .kstack-row-rate{padding-bottom:0}
 .kstack-mom{display:flex;justify-content:flex-end;margin-top:-4px}
 .kstack-mom .kbadge{margin-top:0;font-size:11px;padding:2px 8px}
-/* 부록 D 맨 위 — 배부 항목 여섯을 가로 한 줄 카드로. 위쪽 띠 색이 항목 색이다. */
-.alloc-cards{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:16px}
+/* 부록 D 맨 위 — 배부 항목 일곱(IT 포함)을 가로 한 줄 카드로. 위쪽 띠 색이 항목 색이다. */
+.alloc-cards{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;margin-bottom:16px}
 .alloc-card{background:#fff;border:0.5px solid #e6eaf0;border-top:3px solid #64748b;border-radius:10px;
   padding:9px 12px 10px;box-shadow:0 1px 2px rgba(15,23,42,.05)}
 .alloc-card-hd{font-size:11px;font-weight:700;color:#475569;letter-spacing:.2px;margin-bottom:4px;
@@ -170,7 +170,7 @@ body{font-family:Arial,'Pretendard','Malgun Gothic','Apple SD Gothic Neo',sans-s
 /* 집행률 배지가 칸 안에서 가장 큰 요소라 행 높이를 결정한다 — 배지도 같이 줄여야 표가 실제로 짧아진다. */
 #tab-alloc .pl-tbl .kbadge{font-size:10.5px;padding:1px 6px}
 
-/* 열이 열여섯이라, 칸마다 그은 세로선은 행이 촘촘해지면 금세 시끄러워진다 — 한 단계 옅게 낮추고
+/* 열이 열일곱이라, 칸마다 그은 세로선은 행이 촘촘해지면 금세 시끄러워진다 — 한 단계 옅게 낮추고
    대신 (A)/(B)/(C) 묶음이 시작되는 자리에만 진한 선을 둬 표가 세 덩어리로 읽히게 한다. */
 #tab-alloc .pl-tbl.alloc-tbl th,#tab-alloc .pl-tbl.alloc-tbl td{border-right-color:#eef2f7}
 #tab-alloc .pl-tbl.alloc-tbl .alloc-sticky{border-right-color:#cbd5e1}
