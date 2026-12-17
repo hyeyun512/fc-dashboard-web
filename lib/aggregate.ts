@@ -32,10 +32,11 @@ const BUDGET_TABLE = "26년 예산(BP)";
 const PREFERRED_CATEGORY_ORDER = ["인건비", "여비교통비", "지급수수료", "광고선전비", "감가상각비", "기타"];
 const PREFERRED_FEE_ORDER = ["29 지급수수료", "40 외주개발용역비", "41 인증대행료", "42 특허처리비"];
 const HQ_ORDER: Record<string, number> = { 본사: 0, 법인: 1 };
-const PREFERRED_HQ_DEPT_ORDER = ["1. 사업 그룹", "2. 개발 그룹", "3. SCM 부문", "4. Media그룹", "5. Staff부문"];
 import { CORP_GROUPS, CORP_OTHER_LABEL } from "./corpGroups";
 // Staff부문 하위 조직 묶음 — EVCS 상세 엑셀도 같은 기준으로 묶어야 해서 따로 빼 두었다.
-import { PREFERRED_STAFF_SUBORG_ORDER, staffGroupOf } from "./staffGroups";
+import { PREFERRED_STAFF_SUBORG_ORDER, staffGroupOf, STAFF_USE, HQ_USE_ORDER, normalizeHqUse } from "./staffGroups";
+// 본사 부문 차례는 staffGroups.ts의 HQ_USE_ORDER를 따른다 (2026-10월 IT사업부 신설로 번호가 바뀌었다).
+const PREFERRED_HQ_DEPT_ORDER = HQ_USE_ORDER.map((name, i) => `${i + 1}. ${name}`);
 
 type Row = {
   month: string;
@@ -48,6 +49,8 @@ type Row = {
   amount_krw: number | null;
   evcs_domestic_krw: number | null;
   evcs_overseas_krw: number | null;
+  // 2026-10월부터 생긴 배부 대상 — 1~9월 행은 NULL이라 n()으로 0 처리된다.
+  it_krw: number | null;
   stb_krw: number | null;
   mobility_krw: number | null;
   humax_common_krw: number | null;
@@ -62,7 +65,12 @@ type Row = {
 };
 
 const COLUMNS =
-  "month,hq_corp,report_use_re,company,large_org,category,main_account_re,amount_krw,evcs_domestic_krw,evcs_overseas_krw,stb_krw,mobility_krw,humax_common_krw,building_krw,h_mobility_krw,h_ev_krw,hiparking_krw,peoplecar_krw,winercom_krw,holdings_krw,h_networks_krw";
+  "month,hq_corp,report_use_re,company,large_org,category,main_account_re,amount_krw,evcs_domestic_krw,evcs_overseas_krw,it_krw,stb_krw,mobility_krw,humax_common_krw,building_krw,h_mobility_krw,h_ev_krw,hiparking_krw,peoplecar_krw,winercom_krw,holdings_krw,h_networks_krw";
+/**
+ * 26년 예산(BP)에는 it_krw 열이 없다 — IT는 2026-10월 조직 개편으로 생긴 배부처라 26BP에 예산이 없다.
+ * 없는 열을 select하면 PostgREST가 조회 전체를 거부하므로 예산표는 it_krw를 빼고 읽는다(행의 it_krw는 undefined → n()이 0).
+ */
+const BUDGET_COLUMNS = COLUMNS.replace(",it_krw", "");
 
 /**
  * 한 테이블을 통째로 읽어 온다.
@@ -73,14 +81,15 @@ const COLUMNS =
  */
 async function fetchAllRows(
   table: string,
-  filterMonths?: string[]
+  filterMonths?: string[],
+  columns: string = COLUMNS
 ): Promise<Row[]> {
   const supabase = getSupabaseAdmin();
   const pageSize = 1000;
   const page = (from: number, withCount = false) => {
     let q = supabase
       .from(table)
-      .select(COLUMNS, withCount ? { count: "exact" } : undefined)
+      .select(columns, withCount ? { count: "exact" } : undefined)
       .range(from, from + pageSize - 1);
     if (filterMonths && filterMonths.length) q = q.in("month", filterMonths);
     return q;
@@ -88,7 +97,7 @@ async function fetchAllRows(
 
   const first = await page(0, true);
   if (first.error) throw new Error(`Supabase 조회 실패 (${table}): ${first.error.message}`);
-  const rows = (first.data ?? []) as Row[];
+  const rows = (first.data ?? []) as unknown as Row[];
   const total = first.count ?? rows.length;
   if (total <= pageSize) return rows;
 
@@ -97,7 +106,7 @@ async function fetchAllRows(
   );
   for (const r of rest) {
     if (r.error) throw new Error(`Supabase 조회 실패 (${table}): ${r.error.message}`);
-    rows.push(...((r.data ?? []) as Row[]));
+    rows.push(...((r.data ?? []) as unknown as Row[]));
   }
   return rows;
 }
@@ -127,8 +136,12 @@ export async function loadDashboardData(): Promise<DashboardData> {
   // 한 번으로 줄였다. 실적과 예산은 서로를 기다릴 이유가 없으므로 함께 띄운다.
   const [actualRows, budgetRowsFullYear] = await Promise.all([
     fetchAllRows(actualTable),
-    fetchAllRows(BUDGET_TABLE),
+    fetchAllRows(BUDGET_TABLE, undefined, BUDGET_COLUMNS),
   ]);
+  // 부문 번호를 한 기준으로 맞춘다 — 10월부터 원장 번호가 바뀌어(5. Staff부문 → 6. Staff부문) 그대로 두면
+  // 같은 부문이 누계·예산 대비에서 두 줄로 갈린다.
+  for (const r of actualRows) r.report_use_re = normalizeHqUse(r.report_use_re);
+  for (const r of budgetRowsFullYear) r.report_use_re = normalizeHqUse(r.report_use_re);
 
   const monthSet = new Set(actualRows.map((r) => r.month));
   const months = [...monthSet].sort((a, b) => monthNum(a) - monthNum(b));
@@ -157,7 +170,7 @@ export async function loadDashboardData(): Promise<DashboardData> {
     const hq = r.hq_corp || "기타";
     if (hq === "본사" && r.report_use_re) {
       hqDeptSet.add(r.report_use_re);
-      if (r.report_use_re === "5. Staff부문" && r.large_org) staffSubSet.add(staffGroupOf(r.large_org));
+      if (r.report_use_re === STAFF_USE && r.large_org) staffSubSet.add(staffGroupOf(r.large_org));
     }
     if (hq === "법인") {
       const co = r.report_use_re || r.company;
@@ -507,6 +520,7 @@ export async function loadDashboardData(): Promise<DashboardData> {
       mobility = 0,
       evcsDomestic = 0,
       evcsOverseas = 0,
+      it = 0,
       humaxCommon = 0,
       building = 0,
       hMobility = 0,
@@ -521,6 +535,7 @@ export async function loadDashboardData(): Promise<DashboardData> {
       mobility += n(r.mobility_krw);
       evcsDomestic += n(r.evcs_domestic_krw);
       evcsOverseas += n(r.evcs_overseas_krw);
+      it += n(r.it_krw);
       humaxCommon += n(r.humax_common_krw);
       building += n(r.building_krw);
       hMobility += n(r.h_mobility_krw);
@@ -531,7 +546,7 @@ export async function loadDashboardData(): Promise<DashboardData> {
       holdings += n(r.holdings_krw);
       hNetworks += n(r.h_networks_krw);
     }
-    return { stb, mobility, evcsDomestic, evcsOverseas, humaxCommon, building, hMobility, hEv, hiparking, peoplecar, winercom, holdings, hNetworks };
+    return { stb, mobility, evcsDomestic, evcsOverseas, it, humaxCommon, building, hMobility, hEv, hiparking, peoplecar, winercom, holdings, hNetworks };
   }
 
   /** hq(본사/법인) 소속 실적행을 구분(category)별로 묶어 STB~건물 배부 내역을 집계 — Summary③ 구분별 상세용. */
@@ -547,14 +562,14 @@ export async function loadDashboardData(): Promise<DashboardData> {
       .filter((c) => byCat.has(c))
       .map((c) => {
         const v = sumAllocFields(byCat.get(c)!);
-        const humaxTotal = v.stb + v.mobility + v.evcsDomestic + v.evcsOverseas + v.humaxCommon;
+        const humaxTotal = v.stb + v.mobility + v.evcsDomestic + v.evcsOverseas + v.it + v.humaxCommon;
         return { category: c, ...v, humaxTotal };
       });
   }
 
   function allocationRow(label: string, level: 0 | 1 | 2, rows: Row[]): AllocationRow {
     const v = sumAllocFields(rows);
-    const humaxTotal = v.stb + v.mobility + v.evcsDomestic + v.evcsOverseas + v.humaxCommon;
+    const humaxTotal = v.stb + v.mobility + v.evcsDomestic + v.evcsOverseas + v.it + v.humaxCommon;
     const sharedTotal = v.hMobility + v.hEv + v.hiparking + v.peoplecar + v.winercom + v.holdings + v.hNetworks;
 
     // 이 행의 금액이 어느 대계정(re)에서 왔는지 (Diff 표 툴팁의 "원인 대계정" 표기에 쓰인다).
@@ -595,7 +610,7 @@ export async function loadDashboardData(): Promise<DashboardData> {
     for (const dept of hqDeptOrder) {
       const deptRows = hqRows.filter((r) => (r.report_use_re || "미분류") === dept);
       board.push(allocationRow(dept, 1, deptRows));
-      if (dept === "5. Staff부문") {
+      if (dept === STAFF_USE) {
         for (const sub of staffSubOrder) {
           const subRows = deptRows.filter((r) => staffGroupOf(r.large_org || "미분류") === sub);
           board.push(allocationRow(sub, 2, subRows));
@@ -692,7 +707,7 @@ export async function loadDashboardData(): Promise<DashboardData> {
       const deptAct = hqAct.filter((r) => (r.report_use_re || "미분류") === dept);
       const deptBud = hqBud.filter((r) => (r.report_use_re || "미분류") === dept);
       out.push(feeOrgRow(dept, 0, deptAct, deptBud));
-      if (dept === "5. Staff부문") {
+      if (dept === STAFF_USE) {
         for (const sub of staffSubOrder) {
           const subAct = deptAct.filter((r) => staffGroupOf(r.large_org || "미분류") === sub);
           const subBud = deptBud.filter((r) => staffGroupOf(r.large_org || "미분류") === sub);

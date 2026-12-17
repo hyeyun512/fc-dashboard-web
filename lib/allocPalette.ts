@@ -13,12 +13,16 @@ export const ALLOC_DONUT_LABELS = [
   "MOBILITY",
   "EVCS(국내)",
   "EVCS(해외)",
+  "IT",
   "HUMAX(공통)",
   "건물",
 ];
 
-/** ALLOC_DONUT_LABELS와 같은 순서 — STB 남색 / MOBILITY 보라 / EVCS(국내) 파랑 / EVCS(해외) 하늘 / HUMAX(공통) 청록 / 건물 앰버 */
-export const ALLOC_DONUT_COLORS = ["#1e3a8a", "#7c3aed", "#2563eb", "#38bdf8", "#0d9488", "#f59e0b"];
+/**
+ * ALLOC_DONUT_LABELS와 같은 순서 — STB 남색 / MOBILITY 보라 / EVCS(국내) 파랑 / EVCS(해외) 하늘 / IT 분홍 / HUMAX(공통) 청록 / 건물 앰버
+ * IT(2026-10월부터)는 이웃한 하늘·청록과 hue가 겹치지 않게 분홍으로 둔다.
+ */
+export const ALLOC_DONUT_COLORS = ["#1e3a8a", "#7c3aed", "#2563eb", "#38bdf8", "#db2777", "#0d9488", "#f59e0b"];
 
 /** Humax합계_상세의 추이 그래프가 그리는 3개 항목. */
 export type AllocSeriesKey = "stb" | "humaxCommon" | "building";
@@ -26,8 +30,8 @@ export type AllocSeriesKey = "stb" | "humaxCommon" | "building";
 /** 각 항목이 도넛의 몇 번째 조각인지 — 이름과 색을 위 배열에서 그대로 끌어오기 위한 연결고리. */
 const DONUT_INDEX: Record<AllocSeriesKey, number> = {
   stb: 0,
-  humaxCommon: 4,
-  building: 5,
+  humaxCommon: 5,
+  building: 6,
 };
 
 export const ALLOC_SERIES_LABEL: Record<AllocSeriesKey, string> = {

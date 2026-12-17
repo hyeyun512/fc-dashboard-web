@@ -69,12 +69,14 @@ export type MainAccountRow = {
 };
 export type MainAccountByHq = { 본사: MainAccountRow[]; 법인: MainAccountRow[] };
 
-/** 배부판의 13개 기본 배부 사업부 금액 (STB~H.Networks, 그룹 합계는 별도 필드). */
+/** 배부판의 14개 기본 배부 사업부 금액 (STB~H.Networks, 그룹 합계는 별도 필드).
+ * IT는 2026-10월 실적부터 배부 대상에 들어오고(그 전 달은 0), 홀딩스는 같은 달부터 빠진다(1~9월 값은 남는다). */
 export type AllocValues13 = {
   stb: number;
   mobility: number;
   evcsDomestic: number;
   evcsOverseas: number;
+  it: number;
   humaxCommon: number;
   building: number;
   hMobility: number;
@@ -89,12 +91,12 @@ export type AllocValues13 = {
 export type HqCategoryAllocRow = AllocValues13 & { category: string; humaxTotal: number };
 /** 대계정(re) 하나가 이 행의 배부 금액에 기여한 몫 (Diff 표 툴팁에서 원인 분석용). */
 export type AllocAccountValues = AllocValues13 & { account: string };
-/** 배부판 한 행: 회사/부문 기준으로 STB~H.Networks 13개 배부 사업부의 배부후금액을 모두 더한 값. */
+/** 배부판 한 행: 회사/부문 기준으로 STB~H.Networks 14개 배부 사업부의 배부후금액을 모두 더한 값. */
 export type AllocationRow = AllocValues13 & {
   label: string;
   /** 0=본사/법인/Total(볼드), 1=부문/법인사, 2=Staff부문 하위조직 — 표시 들여쓰기에 사용. */
   level: 0 | 1 | 2;
-  /** (A) Humax 합계 = stb+mobility+evcsDomestic+evcsOverseas+humaxCommon */
+  /** (A) Humax 합계 = stb+mobility+evcsDomestic+evcsOverseas+it+humaxCommon */
   humaxTotal: number;
   /** (C) Shared 합계 = hMobility+hEv+hiparking+peoplecar+winercom+holdings+hNetworks */
   sharedTotal: number;

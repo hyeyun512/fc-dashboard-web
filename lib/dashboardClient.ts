@@ -171,9 +171,9 @@ export function initDashboard(data: DashboardData): () => void {
   /** 비고에 "유의미한 차이"로 볼 최소 금액. 본사/법인 모두 동일 기준 적용. */
   const REMARK_MIN_DIFF_WON = 30_000_000;
 
-  /** 부록 D에서 훑는 배부 항목 여섯 — 색은 Summary 도넛과 같은 팔레트를 써서 시트가 달라도 같은 항목은 같은 색이다. */
+  /** 부록 D에서 훑는 배부 항목 일곱(IT는 2026-10월부터) — 색은 Summary 도넛과 같은 팔레트를 써서 시트가 달라도 같은 항목은 같은 색이다. */
   const ALLOC_TREND_DIMS: {
-    key: "stb" | "mobility" | "evcsDomestic" | "evcsOverseas" | "humaxCommon" | "sharedTotal";
+    key: "stb" | "mobility" | "evcsDomestic" | "evcsOverseas" | "it" | "humaxCommon" | "sharedTotal";
     label: string;
     color: string;
   }[] = [
@@ -181,7 +181,8 @@ export function initDashboard(data: DashboardData): () => void {
     { key: "mobility", label: "Mobility", color: ALLOC_DONUT_COLORS[1] },
     { key: "evcsDomestic", label: "EVCS(국내)", color: ALLOC_DONUT_COLORS[2] },
     { key: "evcsOverseas", label: "EVCS(해외)", color: ALLOC_DONUT_COLORS[3] },
-    { key: "humaxCommon", label: "Humax(공통)", color: ALLOC_DONUT_COLORS[4] },
+    { key: "it", label: "IT", color: ALLOC_DONUT_COLORS[4] },
+    { key: "humaxCommon", label: "Humax(공통)", color: ALLOC_DONUT_COLORS[5] },
     { key: "sharedTotal", label: "Shared", color: "#64748b" },
   ];
   /**
@@ -1177,6 +1178,7 @@ export function initDashboard(data: DashboardData): () => void {
       r.mobility === 0 &&
       r.evcsDomestic === 0 &&
       r.evcsOverseas === 0 &&
+      r.it === 0 &&
       r.humaxCommon === 0 &&
       r.building === 0 &&
       r.hMobility === 0 &&
@@ -1215,8 +1217,8 @@ export function initDashboard(data: DashboardData): () => void {
     let html =
       `<table class="pl-tbl alloc-tbl"><thead>` +
       `<tr><th rowspan="2">Company</th><th rowspan="2" class="alloc-tot-col">(A+B+C)<br>합계</th>` +
-      `<th colspan="6" class="grp-a">(A) Humax</th><th rowspan="2" class="grp-b">(B)<br>건물</th><th colspan="8" class="grp-c">(C) Shared</th></tr>` +
-      `<tr><th class="alloc-humax-col">합계</th><th>STB</th><th>Mobility</th><th>EVCS(국내)</th><th>EVCS(해외)</th><th>Humax(공통)</th>` +
+      `<th colspan="7" class="grp-a">(A) Humax</th><th rowspan="2" class="grp-b">(B)<br>건물</th><th colspan="8" class="grp-c">(C) Shared</th></tr>` +
+      `<tr><th class="alloc-humax-col">합계</th><th>STB</th><th>Mobility</th><th>EVCS(국내)</th><th>EVCS(해외)</th><th>IT</th><th>Humax(공통)</th>` +
       `<th class="alloc-shared-col">합계</th><th>H.Mobility</th><th>H.EV</th><th>하이파킹</th><th>피플카</th><th>위너콤</th><th>홀딩스</th><th>H.Networks</th></tr>` +
       `</thead><tbody>`;
     const fold = allocToggleMarks(rows);
@@ -1224,7 +1226,7 @@ export function initDashboard(data: DashboardData): () => void {
       const rowClass = r.level === 0 ? "tot" : r.level === 1 ? "alloc-l1" : "alloc-l2";
       html +=
         `<tr class="${rowClass}"${fold.attr(i)}><td class="alloc-sticky">${fold.mark(i)}${r.label}</td><td class="alloc-tot-col">${money(r.grandTotal)}</td>` +
-        `<td class="alloc-humax-col">${money(r.humaxTotal)}</td><td>${money(r.stb)}</td><td>${money(r.mobility)}</td><td>${money(r.evcsDomestic)}</td><td>${money(r.evcsOverseas)}</td><td>${money(r.humaxCommon)}</td>` +
+        `<td class="alloc-humax-col">${money(r.humaxTotal)}</td><td>${money(r.stb)}</td><td>${money(r.mobility)}</td><td>${money(r.evcsDomestic)}</td><td>${money(r.evcsOverseas)}</td><td>${money(r.it)}</td><td>${money(r.humaxCommon)}</td>` +
         `<td class="alloc-bldg-col">${money(r.building)}</td><td class="alloc-shared-col">${money(r.sharedTotal)}</td>` +
         `<td>${money(r.hMobility)}</td><td>${money(r.hEv)}</td><td>${money(r.hiparking)}</td><td>${money(r.peoplecar)}</td><td>${money(r.winercom)}</td><td>${money(r.holdings)}</td><td>${money(r.hNetworks)}</td></tr>`;
     });
@@ -1255,6 +1257,7 @@ export function initDashboard(data: DashboardData): () => void {
     "mobility",
     "evcsDomestic",
     "evcsOverseas",
+    "it",
     "humaxCommon",
     "building",
     "hMobility",
@@ -1315,8 +1318,8 @@ export function initDashboard(data: DashboardData): () => void {
     let html =
       `<table class="pl-tbl alloc-tbl"><thead>` +
       `<tr><th rowspan="2">Company</th><th rowspan="2" class="alloc-tot-col">(A+B+C)<br>차이</th><th rowspan="2">집행률</th>` +
-      `<th colspan="6" class="grp-a">(A) Humax</th><th rowspan="2" class="grp-b">(B)<br>건물</th><th colspan="8" class="grp-c">(C) Shared</th></tr>` +
-      `<tr><th class="alloc-humax-col">합계</th><th>STB</th><th>Mobility</th><th>EVCS(국내)</th><th>EVCS(해외)</th><th>Humax(공통)</th>` +
+      `<th colspan="7" class="grp-a">(A) Humax</th><th rowspan="2" class="grp-b">(B)<br>건물</th><th colspan="8" class="grp-c">(C) Shared</th></tr>` +
+      `<tr><th class="alloc-humax-col">합계</th><th>STB</th><th>Mobility</th><th>EVCS(국내)</th><th>EVCS(해외)</th><th>IT</th><th>Humax(공통)</th>` +
       `<th class="alloc-shared-col">합계</th><th>H.Mobility</th><th>H.EV</th><th>하이파킹</th><th>피플카</th><th>위너콤</th><th>홀딩스</th><th>H.Networks</th></tr>` +
       `</thead><tbody>`;
     const fold = allocToggleMarks(pairs.map(({ a }) => a));
@@ -1335,8 +1338,8 @@ export function initDashboard(data: DashboardData): () => void {
       html +=
         `<tr class="${rowClass}"${fold.attr(i)}><td class="alloc-sticky">${fold.mark(i)}${a.label}</td>` +
         `${cell(d.grandTotal, ALLOC_FIELDS, "alloc-tot-col")}${rateCell}` +
-        `${cell(d.humaxTotal, ["stb", "mobility", "evcsDomestic", "evcsOverseas", "humaxCommon"], "alloc-humax-col")}` +
-        `${cell(d.stb, ["stb"])}${cell(d.mobility, ["mobility"])}${cell(d.evcsDomestic, ["evcsDomestic"])}${cell(d.evcsOverseas, ["evcsOverseas"])}${cell(d.humaxCommon, ["humaxCommon"])}` +
+        `${cell(d.humaxTotal, ["stb", "mobility", "evcsDomestic", "evcsOverseas", "it", "humaxCommon"], "alloc-humax-col")}` +
+        `${cell(d.stb, ["stb"])}${cell(d.mobility, ["mobility"])}${cell(d.evcsDomestic, ["evcsDomestic"])}${cell(d.evcsOverseas, ["evcsOverseas"])}${cell(d.it, ["it"])}${cell(d.humaxCommon, ["humaxCommon"])}` +
         `${cell(d.building, ["building"], "alloc-bldg-col")}` +
         `${cell(d.sharedTotal, ["hMobility", "hEv", "hiparking", "peoplecar", "winercom", "holdings", "hNetworks"], "alloc-shared-col")}` +
         `${cell(d.hMobility, ["hMobility"])}${cell(d.hEv, ["hEv"])}${cell(d.hiparking, ["hiparking"])}${cell(d.peoplecar, ["peoplecar"])}${cell(d.winercom, ["winercom"])}${cell(d.holdings, ["holdings"])}${cell(d.hNetworks, ["hNetworks"])}` +
@@ -1356,12 +1359,12 @@ export function initDashboard(data: DashboardData): () => void {
   /**
    * Diff 표를 실제로 훑어서 배부 항목 간 이동(예: EVCS해외→EVCS국내)이나
    * 특정 사업부 편중 초과/미달 패턴을 찾아 문장으로 만든다. 추정 없이 실제 diff 값만 사용한다.
-   * level 1(부문/법인사)만 합산한다 — level 2(Staff부문 하위조직)는 그 상위 level 1 "5. Staff부문"에
+   * level 1(부문/법인사)만 합산한다 — level 2(Staff부문 하위조직)는 그 상위 level 1 "6. Staff부문"에
    * 이미 포함된 값이라, 둘 다 더하면 Staff부문 몫이 이중으로 잡혀 Total 행과 어긋난다.
    */
   /**
-   * 부록 D 맨 위 — 배부 항목 여섯 개를 가로 한 줄에 카드로 늘어놓는다.
-   * 문장으로 이어 쓰면 여섯 항목이 한 문단에 뭉쳐 어느 항목 이야기인지 눈으로 못 가른다.
+   * 부록 D 맨 위 — 배부 항목 일곱 개를 가로 한 줄에 카드로 늘어놓는다.
+   * 문장으로 이어 쓰면 일곱 항목이 한 문단에 뭉쳐 어느 항목 이야기인지 눈으로 못 가른다.
    * 카드마다 예산 대비 증감과 그 원인 조직 하나만 단어로 적는다.
    */
   function allocTrendCardsHtml(actualRows: AllocationRow[], budgetRows: AllocationRow[]): string {
@@ -1411,7 +1414,7 @@ export function initDashboard(data: DashboardData): () => void {
     return `<colgroup><col style="width:${firstW}px">${`<col style="width:${colW}px">`.repeat(dataCols)}</colgroup>`;
   }
 
-  /** Summary①/③의 7열(합계(A+B)/STB/MOBILITY/EVCS국내/EVCS해외/HUMAX공통/건물) 표 한 행 — STB~건물 값을 모두 채워서 보여준다. */
+  /** Summary①/③의 8열(합계(A+B)/STB/MOBILITY/EVCS국내/EVCS해외/IT/HUMAX공통/건물) 표 한 행 — STB~건물 값을 모두 채워서 보여준다. */
   type SumDetailRow = { label: string; alloc: AllocValues13 & { humaxTotal: number }; bold?: boolean; indent?: boolean };
 
   function sumDetailTable(rows: SumDetailRow[]): string {
@@ -1422,7 +1425,7 @@ export function initDashboard(data: DashboardData): () => void {
         const cls = [r.bold ? "tot" : "", r.indent ? "fee-sub" : ""].filter(Boolean).join(" ");
         return (
           `<tr class="${cls}"><td>${r.label}</td><td class="alloc-tot-col">${money(total)}</td>` +
-          `<td>${money(v.stb)}</td><td>${money(v.mobility)}</td><td>${money(v.evcsDomestic)}</td><td>${money(v.evcsOverseas)}</td><td>${money(v.humaxCommon)}</td>` +
+          `<td>${money(v.stb)}</td><td>${money(v.mobility)}</td><td>${money(v.evcsDomestic)}</td><td>${money(v.evcsOverseas)}</td><td>${money(v.it)}</td><td>${money(v.humaxCommon)}</td>` +
           `<td>${money(v.building)}</td></tr>`
         );
       })
@@ -1430,10 +1433,10 @@ export function initDashboard(data: DashboardData): () => void {
     // sum-tbl: 표 폭을 내용에 맞게 줄이고(width:auto) 데이터 열은 모두 같은 너비로 고정한다.
     return (
       `<table class="pl-tbl alloc-tbl sum-tbl">` +
-      colgroupHtml(132, 98, 7) +
+      colgroupHtml(132, 98, 8) +
       `<thead>` +
-      `<tr><th rowspan="2">Company</th><th rowspan="2" class="alloc-tot-col">(A+B)<br>합계</th><th colspan="5" class="grp-a">(A) HUMAX</th><th rowspan="2">(B)<br>건물</th></tr>` +
-      `<tr><th>STB</th><th>MOBILITY</th><th>EVCS(국내)</th><th>EVCS(해외)</th><th>HUMAX(공통)</th></tr>` +
+      `<tr><th rowspan="2">Company</th><th rowspan="2" class="alloc-tot-col">(A+B)<br>합계</th><th colspan="6" class="grp-a">(A) HUMAX</th><th rowspan="2">(B)<br>건물</th></tr>` +
+      `<tr><th>STB</th><th>MOBILITY</th><th>EVCS(국내)</th><th>EVCS(해외)</th><th>IT</th><th>HUMAX(공통)</th></tr>` +
       `</thead><tbody>${body}</tbody></table>`
     );
   }
@@ -1460,11 +1463,11 @@ export function initDashboard(data: DashboardData): () => void {
   }
 
   /**
-   * 배부 항목 여섯 개의 필드 이름 — ALLOC_DONUT_LABELS / ALLOC_DONUT_COLORS와 같은 순서다.
+   * 배부 항목 일곱 개의 필드 이름 — ALLOC_DONUT_LABELS / ALLOC_DONUT_COLORS와 같은 순서다.
    * 도넛·예산 대비 차이 표·월별 추이가 모두 이 한 줄을 보고 항목과 색을 맞춘다 (따로 적어 두면 어긋난다).
    */
   const ALLOC_DONUT_FIELDS: (keyof AllocValues13)[] = [
-    "stb", "mobility", "evcsDomestic", "evcsOverseas", "humaxCommon", "building",
+    "stb", "mobility", "evcsDomestic", "evcsOverseas", "it", "humaxCommon", "building",
   ];
   function allocDonutValues(board: AllocationRow[]): number[] {
     const t = board.find((r) => r.label === "Total");

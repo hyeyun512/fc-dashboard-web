@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import ExcelJS from "exceljs";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
-import { STAFF_USE, staffGroupOf, staffRank } from "@/lib/staffGroups";
+import { STAFF_USE, staffGroupOf, staffRank, normalizeHqUse } from "@/lib/staffGroups";
 import { CORP_GROUPS, CORP_OTHER_LABEL } from "@/lib/corpGroups";
 
 /**
@@ -70,7 +70,8 @@ async function fetchAll(table: string): Promise<Row[]> {
     const { data, error } = await supabase.from(table).select(COLS).range(from, from + 999);
     if (error) throw new Error(`${table}: ${error.message}`);
     if (!data?.length) break;
-    out.push(...(data as unknown as Row[]));
+    // 부문 번호를 한 기준으로 맞춘다 (10월부터 IT사업부 신설로 원장 번호가 한 칸씩 밀렸다 — staffGroups.ts 참고).
+    for (const r of data as unknown as Row[]) out.push({ ...r, report_use_re: normalizeHqUse(r.report_use_re) });
     if (data.length < 1000) break;
   }
   return out;
