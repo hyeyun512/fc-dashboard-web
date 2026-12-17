@@ -38,4 +38,39 @@ export const ALLOC_TREND_ADJUSTMENTS: AllocTrendAdjustment[] = [
     ],
     reason: "선급비용 결산 조정 지연",
   },
+  // 티맥스수내타워 사용권자산 감가상각비 월 62.7백만 — 7~9월분을 10월에 소급 기표했다(원장 적요 '[Manual, 소급]').
+  // 배부 몫이 건물 31.3 / HUMAX(공통) 9.7이라 두 선에 나눠 얹는다. 정수 백만으로 옮기며 합 0을 맞춘다.
+  {
+    series: "building",
+    label: "티맥스수내타워 사용권자산 감가상각비",
+    deltas: [
+      { month: "7월", amountMillion: 31 },
+      { month: "8월", amountMillion: 31 },
+      { month: "9월", amountMillion: 31 },
+      { month: "10월", amountMillion: -93 },
+    ],
+    reason: "7~9월분 10월 소급 기표",
+  },
+  {
+    series: "humaxCommon",
+    label: "티맥스수내타워 사용권자산 감가상각비",
+    deltas: [
+      { month: "7월", amountMillion: 10 },
+      { month: "8월", amountMillion: 10 },
+      { month: "9월", amountMillion: 10 },
+      { month: "10월", amountMillion: -30 },
+    ],
+    reason: "7~9월분 10월 소급 기표",
+  },
+  // HBR 8월 tax credit 매각 수수료 중 Fair Price 0.85%(BRL 377,702) — 미실현으로 10월에 Reverse(-84백만).
+  // 8월에 잡혔다가 10월에 되돌린 건이라 8월에서 빼고 10월에 돌려놓는다(10월 환율 기준 84).
+  {
+    series: "humaxCommon",
+    label: "HBR tax credit 매각 수수료 일부",
+    deltas: [
+      { month: "8월", amountMillion: -84 },
+      { month: "10월", amountMillion: 84 },
+    ],
+    reason: "8월 기표분 10월 Reverse(미실현)",
+  },
 ];
